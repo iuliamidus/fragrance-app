@@ -16,31 +16,75 @@ database/  # SQLAlchemy models + async session helpers
 ```bash
 cd frontend
 npm install
+```
+
+### Step 2: Run the development server
+```
 npm run dev
 ```
+The frontend should now be running on:  
+➡️ **http://localhost:3000**
 
-- App Router pages for home, onboarding, fragrance list, and profile views
-- Components showcase Tailwind styling and ShadCN-inspired primitives
-- API helpers are stubbed to call the FastAPI server once endpoints ship
+---
 
-## Backend (FastAPI)
+# 🧪 Testing the App
+Once both servers are running:
+- Visit `http://localhost:3000` to use the frontend UI
+- API routes are available at `http://localhost:8000/docs`
 
-```bash
-cd backend
-poetry install
-poetry run uvicorn app.main:app --reload
-```
+---
 
-- Routers match the PRD endpoints (auth, recommendations, fragrances, reviews, retailers, user profile)
-- Pydantic schemas and placeholder responses explain where business logic will live
-- `database/` holds SQLAlchemy models for User, TasteProfile, Fragrance, Review, and Store entities
+# 📡 API Overview
+Key endpoints (MVP):
+- `POST /auth/register`
+- `POST /auth/login`
+- `GET /recommendations/{user_id}`
+- `GET /fragrances`
+- `GET /fragrance/{id}`
+- `POST /review/new`
 
-## Shared configuration
+See full documentation in the `/backend` folder.
 
-`config/settings.py` centralizes environment settings. Override defaults with `.env` variables prefixed by `SCENTWISE_`, e.g. `SCENTWISE_DATABASE_URL`.
+---
 
-## Next steps
+# 🧱 Development Workflow
+Suggested workflow when using Codex:
 
-1. Replace in-memory fixtures with real database calls using the provided SQLAlchemy models.
-2. Implement proper authentication + password hashing and wire up onboarding submissions.
-3. Connect the frontend data-fetching helpers to live endpoints and introduce state management as needed.
+1. Build or refine backend endpoint → `backend/app/routers/*`
+2. Update SQLAlchemy models → `database/models.py`
+3. Add frontend pages or components → `frontend/app/*`
+4. Connect frontend → backend using fetch or Axios
+5. Iterate using the PRD for feature accuracy
+
+---
+
+# 🧩 Implementation Notes
+- Recommendation logic is currently a placeholder.  
+- Price tracking uses static links for MVP.  
+- Store locations are loaded from a small curated dataset.  
+- Community features (reviews, profiles) are lightweight.
+
+---
+
+# 📌 Future Enhancements (Post-MVP)
+- OAuth login
+- Advanced embeddings for recommendations
+- Store locator map
+- Real-time retailer price checks
+- Subscription sample boxes
+- Full social features (following, feed)
+
+---
+
+# 🤝 Contributing
+This is a solo-builder project, but PRs and improvements are welcome in future public versions.
+
+---
+
+# 📬 Contact
+Built by **Iulia**.  
+For assistance, feature ideas, or architectural questions, ask your AI engineering assistant.
+
+---
+
+End of README.
