@@ -3,12 +3,7 @@ import { RecommendationList } from "@/components/recommendations/RecommendationL
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SectionHeader } from "@/components/common/SectionHeader";
-
-const mockRecommendations = [
-  { id: "1", name: "Velvet Bloom", brand: "Atelier Scent", accords: ["floral", "powdery"] },
-  { id: "2", name: "Citrus Veil", brand: "Maison Zest", accords: ["citrus", "fresh"] },
-  { id: "3", name: "Amber Ember", brand: "Nocturne", accords: ["amber", "warm"] },
-];
+import { fetchRecommendations, type Recommendation } from "@/lib/api";
 
 const highlights = [
   {
@@ -25,7 +20,14 @@ const highlights = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let recommendations: Recommendation[] = [];
+  try {
+    recommendations = await fetchRecommendations(1);
+  } catch (error) {
+    console.warn("Failed to load recommendations", error);
+  }
+
   return (
     <div className="space-y-section">
       <section className="grid gap-8 rounded-3xl border border-border bg-white/80 px-8 py-10 shadow-[0px_50px_80px_rgba(15,23,42,0.07)] lg:grid-cols-[1.1fr_0.9fr]">
@@ -57,7 +59,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <RecommendationList title="Today&apos;s Matches" items={mockRecommendations} />
+      <RecommendationList title="Today&apos;s Matches" items={recommendations} />
 
       <section className="space-y-6">
         <SectionHeader

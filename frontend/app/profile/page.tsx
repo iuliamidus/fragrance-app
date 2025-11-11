@@ -1,22 +1,19 @@
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { NoteTag } from "@/components/common/NoteTag";
 import { Card, CardContent } from "@/components/ui/card";
+import { fetchUser } from "@/lib/api";
 
-const mockProfile = {
-  name: "Avery",
-  bio: "Exploring cozy gourmands and crisp woods.",
-  likedNotes: ["vanilla", "amber", "vetiver"],
-  savedFragrances: ["Velvet Bloom", "Amber Ember"],
-  reviewsCount: 4,
-};
+export default async function ProfilePage() {
+  const user = await fetchUser(1);
+  const tasteProfile = user.taste_profile;
+  const savedFragrances = tasteProfile?.liked_fragrances ?? [];
 
-export default function ProfilePage() {
   return (
     <section className="space-y-section">
       <SectionHeader
         eyebrow="Profile"
-        title={mockProfile.name}
-        description={mockProfile.bio}
+        title={user.name}
+        description={user.bio ?? "Tell us about your scent journey."}
         action={<p className="text-sm text-ink/60">Member since 2024</p>}
       />
 
@@ -25,7 +22,7 @@ export default function ProfilePage() {
           <CardContent className="space-y-4 py-6">
             <p className="text-sm uppercase tracking-[0.3em] text-ink/40">Taste profile</p>
             <div className="flex flex-wrap gap-2">
-              {mockProfile.likedNotes.map((note) => (
+              {(tasteProfile?.liked_notes ?? []).map((note) => (
                 <NoteTag key={note} label={note} />
               ))}
             </div>
@@ -34,8 +31,8 @@ export default function ProfilePage() {
         <Card>
           <CardContent className="space-y-4 py-6">
             <p className="text-sm uppercase tracking-[0.3em] text-ink/40">Review activity</p>
-            <p className="text-4xl font-semibold text-ink">{mockProfile.reviewsCount}</p>
-            <p className="text-sm text-ink/60">reviews shared with the community.</p>
+            <p className="text-4xl font-semibold text-ink">{savedFragrances.length}</p>
+            <p className="text-sm text-ink/60">fragrances saved so far.</p>
           </CardContent>
         </Card>
       </div>
@@ -43,13 +40,17 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="space-y-3 py-6">
           <p className="text-sm uppercase tracking-[0.3em] text-ink/40">Saved fragrances</p>
-          <ul className="space-y-2">
-            {mockProfile.savedFragrances.map((item) => (
-              <li key={item} className="rounded-2xl border border-border px-4 py-3 text-sm font-medium text-ink">
-                {item}
-              </li>
-            ))}
-          </ul>
+          {savedFragrances.length === 0 ? (
+            <p className="text-sm text-ink/60">No favorites yet. Use onboarding or the catalogue to add some.</p>
+          ) : (
+            <ul className="space-y-2">
+              {savedFragrances.map((item) => (
+                <li key={item} className="rounded-2xl border border-border px-4 py-3 text-sm font-medium text-ink">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
     </section>

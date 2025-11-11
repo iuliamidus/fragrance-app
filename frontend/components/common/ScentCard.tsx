@@ -3,11 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NoteTag } from "@/components/common/NoteTag";
 
 interface ScentCardProps {
-  id: string;
+  id: number;
   name: string;
   brand: string;
   notes: string[];
-  season?: string;
+  season?: string | null;
 }
 
 export function ScentCard({ id, name, brand, notes, season }: ScentCardProps) {

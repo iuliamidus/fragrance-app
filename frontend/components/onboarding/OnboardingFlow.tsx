@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { apiFetch } from "@/lib/utils";
 
 const notes = ["Floral", "Gourmand", "Citrus", "Woody", "Amber", "Fresh", "Aromatic", "Musk", "Green"];
 const knownFragrances = ["Delina", "Santal 33", "Baccarat Rouge 540", "Gypsy Water", "Replica Jazz Club"];
@@ -15,15 +16,34 @@ export function OnboardingFlow() {
   const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const [selectedFragrances, setSelectedFragrances] = useState<string[]>([]);
   const [manualFragrance, setManualFragrance] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggle = (item: string, state: string[], setter: (value: string[]) => void) => {
     setter(state.includes(item) ? state.filter((n) => n !== item) : [...state, item]);
   };
 
-  const handleSubmit = () => {
-    // Capturing values now keeps the business logic hook ready once the API ships.
-    console.log({ selectedNotes, selectedFragrances, manualFragrance });
-    setStep(3);
+  const handleSubmit = async () => {
+    const payload = {
+      liked_notes: selectedNotes,
+      liked_fragrances: manualFragrance ? [...selectedFragrances, manualFragrance] : selectedFragrances,
+    };
+
+    setIsSaving(true);
+    setError(null);
+    try {
+      await apiFetch(`/user/1/taste-profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setStep(3);
+    } catch (err) {
+      setError("We couldn't save your taste profile. Please try again.");
+      console.error(err);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const StepContent = () => {
@@ -78,10 +98,11 @@ export function OnboardingFlow() {
             <Button variant="ghost" onClick={() => setStep(1)}>
               Back
             </Button>
-            <Button variant="accent" onClick={handleSubmit}>
-              Save taste profile
+            <Button variant="accent" onClick={handleSubmit} disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save taste profile"}
             </Button>
           </div>
+          {error && <p className="text-sm text-red-500">{error}</p>}
         </CardContent>
       );
     }
@@ -89,10 +110,7 @@ export function OnboardingFlow() {
     return (
       <CardContent className="space-y-4 text-center">
         <p className="text-xl font-semibold text-ink">Taste profile saved</p>
-        <p className="text-ink/70">
-          Your preferences will be sent to the onboarding endpoint once wired up. For now we keep them in component
-          state so the UI can progress through the flow.
-        </p>
+        <p className="text-ink/70">Preferences saved. Recommendations will adapt instantly across the app.</p>
         <div className="flex flex-wrap justify-center gap-2">
           {selectedNotes.map((note) => (
             <Badge key={note} variant="muted">

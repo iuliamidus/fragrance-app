@@ -1,17 +1,15 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.deps.database import get_db
+from app.schemas.store import StoreRead
+from database.models import Store
 
 router = APIRouter()
 
-_SAMPLE_RETAILERS = {
-    1: [
-        {"name": "Scent Bar LA", "address": "7405 Beverly Blvd, Los Angeles", "country": "USA", "links": ["https://scentbar.com"]},
-        {"name": "Lucky Scent", "address": "Online", "country": "USA", "links": ["https://luckyscent.com"]},
-        {"name": "Bloom Perfumery", "address": "London", "country": "UK", "links": ["https://bloomperfume.co.uk"]},
-    ]
-}
 
-
-@router.get("/retailers/{fragrance_id}")
-async def get_retailers(fragrance_id: int):
-    # TODO: convert to real Store entities joined to Fragrance
-    return _SAMPLE_RETAILERS.get(fragrance_id, [])
+@router.get("/retailers/{fragrance_id}", response_model=list[StoreRead])
+async def get_retailers(fragrance_id: int, session: AsyncSession = Depends(get_db)) -> list[Store]:
+    result = await session.scalars(select(Store).where(Store.fragrance_id == fragrance_id))
+    return result.all()

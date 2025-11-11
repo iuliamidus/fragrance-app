@@ -2,49 +2,61 @@ import { SectionHeader } from "@/components/common/SectionHeader";
 import { ScentCard } from "@/components/common/ScentCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { fetchFragrances, type Fragrance } from "@/lib/api";
 
-const mockFragrances = [
-  { id: "1", name: "Velvet Bloom", brand: "Atelier Scent", notes: ["rose", "vanilla"], season: "Spring" },
-  { id: "2", name: "Cedar Pulse", brand: "Nordic Woods", notes: ["cedar", "amber"], season: "Fall" },
-  { id: "3", name: "Solar Drift", brand: "Lumen", notes: ["citrus", "musks"], season: "Summer" },
-  { id: "4", name: "Mist Lab", brand: "Urban Botanica", notes: ["green", "musk"], season: "All" },
-];
+function createAccordFilters(fragrances: Fragrance[]) {
+  const unique = Array.from(new Set(fragrances.flatMap((fragrance) => fragrance.accords)));
+  return unique.map((accord) => ({
+    label: accord,
+    value: accord.toLowerCase().replace(/\s+/g, "-"),
+  }));
+}
 
-const accords = ["Floral", "Woody", "Amber", "Fresh", "Gourmand"];
+function renderGrid(items: Fragrance[]) {
+  return (
+    <div className="grid gap-6 md:grid-cols-2">
+      {items.map((fragrance) => (
+        <ScentCard key={fragrance.id} {...fragrance} />
+      ))}
+    </div>
+  );
+}
 
-export default function FragrancesPage() {
+export default async function FragrancesPage() {
+  const fragrances = await fetchFragrances();
+  const accordFilters = createAccordFilters(fragrances);
+
   return (
     <div className="space-y-section">
       <SectionHeader
         eyebrow="Library"
         title="Curated fragrance catalogue"
-        description="Filter by the accords you love most. Backend wiring will plug into FastAPI later."
+        description="Filter by the accords you love most. Data now comes from the FastAPI backend."
       />
 
       <Tabs defaultValue="all">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
-          {accords.map((accord) => (
-            <TabsTrigger key={accord} value={accord.toLowerCase()}>
-              {accord}
+          {accordFilters.map((accord) => (
+            <TabsTrigger key={accord.value} value={accord.value}>
+              {accord.label}
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="all">
-          <div className="grid gap-6 md:grid-cols-2">
-            {mockFragrances.map((fragrance) => (
-              <ScentCard key={fragrance.id} {...fragrance} />
-            ))}
-          </div>
-        </TabsContent>
+        <TabsContent value="all">{renderGrid(fragrances)}</TabsContent>
+        {accordFilters.map((accord) => (
+          <TabsContent key={accord.value} value={accord.value}>
+            {renderGrid(fragrances.filter((fragrance) => fragrance.accords.includes(accord.label)))}
+          </TabsContent>
+        ))}
       </Tabs>
 
       <div className="space-y-4">
         <p className="text-sm uppercase tracking-[0.3em] text-ink/40">Popular accords</p>
         <div className="flex flex-wrap gap-2">
-          {accords.map((accord) => (
-            <Badge key={accord} variant="outline">
-              {accord}
+          {accordFilters.map((accord) => (
+            <Badge key={accord.value} variant="outline">
+              {accord.label}
             </Badge>
           ))}
         </div>

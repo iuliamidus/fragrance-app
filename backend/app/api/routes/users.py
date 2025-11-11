@@ -1,53 +1,68 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.schemas.taste_profile import TasteProfileCreate, TasteProfileRead, TasteProfileUpdate
+from app.deps.database import get_db
+from app.schemas.taste_profile import TasteProfileRead, TasteProfileUpdate
 from app.schemas.user import UserRead, UserUpdate
+from database.models import TasteProfile, User
 
 router = APIRouter()
 
-# Placeholder data store - replace with database calls later
-_FAKE_USER = {
-    "id": 1,
-    "name": "Avery Explorer",
-    "email": "avery@scentwise.app",
-    "bio": "Hunting for cozy gourmands.",
-    "profile_picture": None,
-}
 
-_FAKE_TASTE_PROFILE = {
-    "id": 1,
-    "liked_notes": ["amber", "vanilla"],
-    "disliked_notes": ["aquatic"],
-    "liked_fragrances": ["Velvet Bloom"],
-    "disliked_fragrances": [],
-}
+async def _fetch_user(session: AsyncSession, user_id: int) -> User | None:
+    stmt = select(User).options(selectinload(User.taste_profile)).where(User.id == user_id)
+    return await session.scalar(stmt)
 
 
 @router.get("/{user_id}", response_model=UserRead)
-async def get_user(user_id: int) -> UserRead:
-    if user_id != _FAKE_USER["id"]:
+async def get_user(user_id: int, session: AsyncSession = Depends(get_db)) -> User:
+    user = await _fetch_user(session, user_id)
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    return UserRead(**_FAKE_USER, taste_profile=TasteProfileRead(**_FAKE_TASTE_PROFILE))
+    return user
 
 
 @router.put("/{user_id}", response_model=UserRead)
-async def update_user(user_id: int, payload: UserUpdate) -> UserRead:
-    if user_id != _FAKE_USER["id"]:
+async def update_user(user_id: int, payload: UserUpdate, session: AsyncSession = Depends(get_db)) -> User:
+    user = await _fetch_user(session, user_id)
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    _FAKE_USER.update(payload.model_dump(exclude_unset=True))
-    return UserRead(**_FAKE_USER, taste_profile=TasteProfileRead(**_FAKE_TASTE_PROFILE))
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(user, field, value)
+
+    await session.commit()
+    await session.refresh(user)
+    return user
 
 
 @router.get("/{user_id}/taste-profile", response_model=TasteProfileRead)
-async def get_taste_profile(user_id: int) -> TasteProfileRead:
-    if user_id != _FAKE_USER["id"]:
-        raise HTTPException(status_code=404, detail="User not found")
-    return TasteProfileRead(**_FAKE_TASTE_PROFILE)
+async def get_taste_profile(user_id: int, session: AsyncSession = Depends(get_db)) -> TasteProfile:
+    user = await _fetch_user(session, user_id)
+    if not user or not user.taste_profile:
+        raise HTTPException(status_code=404, detail="Taste profile not found")
+    return user.taste_profile
 
 
 @router.put("/{user_id}/taste-profile", response_model=TasteProfileRead)
-async def update_taste_profile(user_id: int, payload: TasteProfileUpdate) -> TasteProfileRead:
-    if user_id != _FAKE_USER["id"]:
+async def update_taste_profile(
+    user_id: int, payload: TasteProfileUpdate, session: AsyncSession = Depends(get_db)
+) -> TasteProfile:
+    user = await _fetch_user(session, user_id)
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    _FAKE_TASTE_PROFILE.update({k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None})
-    return TasteProfileRead(**_FAKE_TASTE_PROFILE)
+
+    data = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if user.taste_profile:
+        for field, value in data.items():
+            setattr(user.taste_profile, field, value)
+    else:
+        taste_profile = TasteProfile(**data)
+        user.taste_profile = taste_profile
+        session.add(taste_profile)
+
+    await session.commit()
+    await session.refresh(user.taste_profile)
+    return user.taste_profile
