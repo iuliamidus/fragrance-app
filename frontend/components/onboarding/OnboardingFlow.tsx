@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Flower2, Cookie, Citrus, Trees, Sparkles, Snowflake, Leaf, Fan } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,8 +9,28 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch } from "@/lib/utils";
 
-const notes = ["Floral", "Gourmand", "Citrus", "Woody", "Amber", "Fresh", "Aromatic", "Musk", "Green"];
-const knownFragrances = ["Delina", "Santal 33", "Baccarat Rouge 540", "Gypsy Water", "Replica Jazz Club"];
+const noteIcons: Record<string, JSX.Element> = {
+  Floral: <Flower2 className="h-4 w-4" />,
+  Gourmand: <Cookie className="h-4 w-4" />,
+  Citrus: <Citrus className="h-4 w-4" />,
+  Woody: <Trees className="h-4 w-4" />,
+  Amber: <Sparkles className="h-4 w-4" />,
+  Fresh: <Snowflake className="h-4 w-4" />,
+  Aromatic: <Leaf className="h-4 w-4" />,
+  Musk: <Fan className="h-4 w-4" />,
+  Green: <Leaf className="h-4 w-4" />,
+};
+
+const notes = Object.keys(noteIcons);
+const knownFragrances = [
+  "Delina",
+  "Santal 33",
+  "Baccarat Rouge 540",
+  "Gypsy Water",
+  "Replica Jazz Club",
+  "Oud Wood",
+  "Coco Mademoiselle",
+];
 
 export function OnboardingFlow() {
   const [step, setStep] = useState(1);
@@ -60,6 +81,9 @@ export function OnboardingFlow() {
                   selectedNotes.includes(note) ? "border-transparent bg-accent text-accent-foreground" : "border-border text-ink"
                 }`}
               >
+                <span className="mr-2 inline-flex items-center justify-center rounded-full bg-white/60 p-1">
+                  {noteIcons[note]}
+                </span>
                 {note}
               </button>
             ))}
