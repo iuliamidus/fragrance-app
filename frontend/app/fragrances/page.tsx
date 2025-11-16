@@ -25,6 +25,7 @@ function renderGrid(items: Fragrance[]) {
 export default async function FragrancesPage() {
   const fragrances = await fetchFragrances();
   const accordFilters = createAccordFilters(fragrances);
+  const visibleFilters = accordFilters.slice(0, 12); // keep the tab bar compact on small screens
 
   return (
     <div className="space-y-section">
@@ -35,16 +36,18 @@ export default async function FragrancesPage() {
       />
 
       <Tabs defaultValue="all">
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          {accordFilters.map((accord) => (
-            <TabsTrigger key={accord.value} value={accord.value}>
-              {accord.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="overflow-x-auto pb-2">
+          <TabsList className="min-w-fit">
+            <TabsTrigger value="all">All</TabsTrigger>
+            {visibleFilters.map((accord) => (
+              <TabsTrigger key={accord.value} value={accord.value}>
+                {accord.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
         <TabsContent value="all">{renderGrid(fragrances)}</TabsContent>
-        {accordFilters.map((accord) => (
+        {visibleFilters.map((accord) => (
           <TabsContent key={accord.value} value={accord.value}>
             {renderGrid(fragrances.filter((fragrance) => fragrance.accords.includes(accord.label)))}
           </TabsContent>
@@ -54,7 +57,7 @@ export default async function FragrancesPage() {
       <div className="space-y-4">
         <p className="text-sm uppercase tracking-[0.3em] text-ink/40">Popular accords</p>
         <div className="flex flex-wrap gap-2">
-          {accordFilters.map((accord) => (
+          {visibleFilters.map((accord) => (
             <Badge key={accord.value} variant="outline">
               {accord.label}
             </Badge>
